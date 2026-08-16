@@ -1,4 +1,8 @@
 import os
+import logging
+
+# Set up logging to catch any unexpected errors
+logging.basicConfig(level=logging.ERROR)
 
 def pytest_addoption(parser):
     parser.addoption(
@@ -17,4 +21,5 @@ def pytest_configure(config):
         else:
             os.environ.pop("TEST_COMPARE_CPU_COMPILE", None)
     except Exception as e:
-        print(f"Error configuring pytest: {e}")
+        logging.error(f"Error configuring pytest: {e}")
+        raise
