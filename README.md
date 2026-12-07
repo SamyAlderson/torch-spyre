@@ -1,228 +1,83 @@
-# torch-spyre
+# Torch Spyre Device Enablement
 
-[![PyPI version](https://img.shields.io/pypi/v/torch-spyre.svg?style=flat-square)](https://pypi.org/project/torch-spyre/)
-[![Python version](https://img.shields.io/pypi/pyversions/torch-spyre.svg?style=flat-square)](https://pypi.org/project/torch-spyre/)
-[![License](https://img.shields.io/github/license/samyalderson/torch-spyre?style=flat-square)](https://github.com/samyalderson/torch-spyre/blob/main/LICENSE)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/samyalderson/torch-spyre/ci.yml?branch=main&style=flat-square)](https://github.com/samyalderson/torch-spyre/actions)
-[![Downloads](https://img.shields.io/pypi/dm/torch-spyre?style=flat-square)](https://pypistats.org/packages/torch-spyre)
-
-> **torch-spyre** – A lightweight, high‑performance library that extends PyTorch with a set of utilities for fast prototyping, research, and production‑grade deep‑learning pipelines.
-
----
-
-## Table of Contents
-
-- [Features](#features)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Documentation](#documentation)
-- [Architecture Overview](#architecture-overview)
-- [Contributing](#contributing)
-- [License](#license)
-- [Contact & Support](#contact--support)
-
----
-
-## Features
-
-- **Improved Documentation** – Comprehensive API reference, tutorials, and best‑practice guides.
-- **Better Examples** – Ready‑to‑run notebooks covering common use‑cases (vision, NLP, reinforcement learning).
-- **Clear Usage** – Intuitive, PyTorch‑native APIs with type hints and minimal boilerplate.
-- **Modular Design** – Plug‑and‑play components for data loading, model building, training loops, and logging.
-- **Performance‑Focused** – Optimised CUDA kernels and native PyTorch ops for speed‑critical workloads.
-
----
-
-## Installation
-
-torch-spyre is distributed via PyPI and can be installed with `pip` or `conda`.
-
-```bash
-# Using pip (recommended)
-pip install torch-spyre
-
-# Or, install the latest development version from GitHub
-pip install git+https://github.com/samyalderson/torch-spyre.git
-```
-
-**Optional dependencies**
-
-| Feature | Extra | Install command |
-|---------|-------|-----------------|
-| Distributed training | `dist` | `pip install torch-spyre[dist]` |
-| Visualization (TensorBoard, Matplotlib) | `viz` | `pip install torch-spyre[viz]` |
-| ONNX export | `onnx` | `pip install torch-spyre[onnx]` |
-
-torch-spyre requires **Python ≥3.9** and **PyTorch ≥2.0**.
-
----
-
-## Quick Start
-
-Below is a minimal example that demonstrates the typical workflow:
-
-```python
-import torch
-from torch_spyre import Trainer, ModelBuilder, DataModule
-
-# 1️⃣ Define a simple model
-class Net(torch.nn.Module):
-    def __init__(self, hidden_dim: int = 128):
-        super().__init__()
-        self.net = torch.nn.Sequential(
-            torch.nn.Flatten(),
-            torch.nn.Linear(28 * 28, hidden_dim),
-            torch.nn.ReLU(),
-            torch.nn.Linear(hidden_dim, 10),
-        )
-
-    def forward(self, x):
-        return self.net(x)
-
-# 2️⃣ Prepare data (MNIST in this case)
-datamodule = DataModule.from_torchvision(
-    name="MNIST",
-    batch_size=64,
-    num_workers=4,
-    transform=torchvision.transforms.ToTensor(),
-)
-
-# 3️⃣ Build a trainer
-trainer = Trainer(
-    max_epochs=5,
-    accelerator="gpu",      # or "cpu"
-    precision=16,           # mixed‑precision training
-    log_dir="./logs",
-)
-
-# 4️⃣ Train!
-trainer.fit(model=Net(), datamodule=datamodule)
-```
-
-### Running the Example
-
-```bash
-python examples/mnist_classification.py
-```
-
-All example scripts are located in the [`examples/`](https://github.com/samyalderson/torch-spyre/tree/main/examples) directory and are fully documented.
-
----
+This project contains the PyTorch layer C++ and Python code for supporting the [IBM Spyre device](./docs/source/architecture/spyre_accelerator.md) as a new device, named `spyre`, in PyTorch.
 
 ## Documentation
 
-The full documentation, including API reference, tutorials, and FAQ, is hosted on **Read the Docs**:
+Full documentation: <https://torch-spyre.readthedocs.io/>
 
-➡️ <https://torch-spyre.readthedocs.io/>
-
-Key sections:
-
-- **Getting Started** – Step‑by‑step guide for newcomers.
-- **API Reference** – Detailed description of every class, function, and module.
-- **Tutorials** – End‑to‑end notebooks for vision, NLP, and reinforcement learning.
-- **Best Practices** – Tips on scaling, profiling, and deploying models.
-
----
-
-## Architecture Overview
-
-torch-spyre follows a **modular, layered architecture** that mirrors PyTorch’s design while adding higher‑level abstractions.
-
-```
-┌─────────────────────────────────────┐
-│            torch_spyre               │
-│   ┌───────────────────────────────┐ │
-│   │   Core (torch_spyre.core)       │ │
-│   │   • Trainer                     │ │
-│   │   • Callback system             │ │
-│   └───────────────────────────────┘ │
-│   ┌───────────────────────────────┐ │
-│   │   Data (torch_spyre.data)       │ │
-│   │   • DataModule (torchvision,   │ │
-│   │       custom datasets)          │ │
-│   └───────────────────────────────┘ │
-│   ┌───────────────────────────────┐ │
-│   │   Models (torch_spyre.models)   │ │
-│   │   • ModelBuilder                │ │
-│   │   • Pre‑built architectures     │ │
-│   └───────────────────────────────┘ │
-│   ┌───────────────────────────────┐ │
-│   │   Utils (torch_spyre.utils)     │ │
-│   │   • Logging, Checkpointing      │ │
-│   │   • Mixed‑precision helpers     │ │
-│   └───────────────────────────────┘ │
-└─────────────────────────────────────┘
-```
-
-- **Core** – Orchestrates training loops, integrates callbacks (early stopping, learning‑rate schedulers, etc.), and abstracts device handling.
-- **Data** – Provides a unified `DataModule` API that works with native PyTorch `Dataset`s, `torchvision`, and custom pipelines.
-- **Models** – Offers a `ModelBuilder` for rapid prototyping and a collection of reference architectures (ResNet, Transformer, etc.).
-- **Utils** – Logging (TensorBoard, CSV), checkpointing, and helper utilities for reproducibility.
-
-All components are **type‑annotated** and **fully test‑covered** (≥95% coverage).
-
----
-
-## Contributing
-
-Contributions are welcome! Please read our guidelines before getting started.
-
-### Development Setup
+To build the docs locally:
 
 ```bash
-# Clone the repo
-git clone https://github.com/samyalderson/torch-spyre.git
-cd torch-spyre
-
-# Create a virtual environment
-python -m venv .venv
-source .venv/bin/activate   # on Windows: .venv\Scripts\activate
-
-# Install the package in editable mode with dev dependencies
-pip install -e ".[dev]"
+pip install -r docs/requirements.txt
+cd docs && make html
 ```
 
-### Workflow
+See the [Documentation Contributor Guide](./docs/README.md) for details.
 
-1. **Fork** the repository and create a new branch (`git checkout -b feature/awesome-feature`).
-2. Write **unit tests** for any new functionality (tests live in `tests/`).
-3. Ensure **style compliance** with `ruff` and **type checking** with `mypy`:
-   ```bash
-   ruff check .
-   mypy torch_spyre
-   ```
-4. Run the full test suite:
-   ```bash
-   pytest -v --cov=torch_spyre
-   ```
-5. Open a **Pull Request** targeting `main`. Include a concise description, reference any related issues, and ensure CI passes.
+## Setup and Build
 
-### Code of Conduct
+Building this project currently requires a development build of the IBM Spyre Software Stack.
+Internal build instructions are available to IBM employees through internal documentation channels.
 
-We adhere to the **Contributor Covenant v2.0**. By participating, you agree to uphold a respectful and inclusive community.
+## How to Try It Out
 
----
+Non-interactive, simple script:
 
-## License
+```bash
+python3 docs/source/user_guide/examples/tensor_allocate.py
 
-`torch-spyre` is licensed under the **MIT License**. See the full license text in the [LICENSE](https://github.com/samyalderson/torch-spyre/blob/main/LICENSE) file.
-
-```
-MIT License
-
-Copyright (c) 2026 Samy Alderson
-
-Permission is hereby granted, free of charge, to any person obtaining a copy...
+python3 docs/source/user_guide/examples/softmax.py
 ```
 
----
+Run torch-spyre tests
 
-## Contact & Support
+```bash
+make # (or make help)
+make tests
+```
 
-- **Author**: Samy Alderson – [GitHub](https://github.com/samyalderson) • [Twitter @samyalder](https://twitter.com/samyalder)
-- **Issues & Feature Requests**: Use the GitHub [Issues](https://github.com/samyalderson/torch-spyre/issues) tracker.
-- **Discussion**: Join the community on the `#torch-spyre` channel of the PyTorch Discord server.
+You can override which configs to run and pass extra pytest flags via `TEST_CONFIGS` and `PYTEST_ARGS`:
+For full details and options to run tests see the [Test Framework Runner guide](tests/docs/test_framework_instructions.md).
 
----
+Interactive:
 
-*Happy coding with torch‑spyre!*
+```
+python3
+>>> import torch
+>>> x = torch.tensor([1,2], dtype=torch.float16, device="spyre")
+>>> x.device
+device(type='spyre', index=0)
+```
+
+Controlling logging:
+
+* `TORCH_SPYRE_DEBUG=1` to enable debug logging
+* `TORCH_SPYRE_DOWNCAST_WARN=0` to disable downcast warning (accept: 0/1, true/false, on/off)
+* `SPYRE_INDUCTOR_LOG=1` to enable Spyre Inductor logging
+* `SPYRE_INDUCTOR_LOG_LEVEL=DEBUG` to set Spyre Inductor log verbosity (DEBUG, INFO, WARNING, ERROR)
+* `DT_DEEPRT_VERBOSE=-1` to reduce Spyre stack logging
+* `DTLOG_LEVEL=error` to reduce Spyre stack logging
+
+For more debugging techniques, check out the [debugging guide](https://torch-spyre.readthedocs.io/en/latest/user_guide/debugging/index.html).
+
+## Description
+
+This implementation of a PyTorch backend for IBM Spyre device is based on the self-contained example of a PyTorch out-of-tree backend leveraging the "PrivateUse1" backend from core. For that project, you can visit this [link](https://github.com/pytorch/pytorch/tree/v2.9.1/test/cpp_extensions/open_registration_extension).
+
+Unlike open_registration_extension, most of the code for this will be done in C++ utilizing the lower level spyre repositories.
+
+## Folder Structure
+
+This project contains 2 main folders for development:
+
+* `torch_spyre`: This will contain all required Python code to enable eager (currently this is being updated). This [link](https://github.com/pytorch/pytorch/tree/v2.9.1/test/cpp_extensions/open_registration_extension) describes the design principles we follows. For the most part, all that will be necessary from a Python standpoint is registering the device with PrivateUse1.
+
+* `torch_spyre/csrc`: This will be where all of the Spyre-specific implementations of PyTorch tensor ops / management functions will be.
+
+## Profiling
+
+Profiling support is under active development. See `torch_spyre/profiler/`.
+AIUPTI activity-tracing support is built directly into `torch_spyre`'s
+native extension (gated by the `USE_SPYRE_PROFILER` build flag, on by
+default); no separate wheel install is required.
