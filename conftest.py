@@ -1,3 +1,5 @@
+"""conftest.py - Module by Samy Alderson.
+
 import os
 import logging
 
